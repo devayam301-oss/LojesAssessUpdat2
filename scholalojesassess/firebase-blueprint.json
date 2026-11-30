@@ -1,0 +1,253 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account record storing verified Google identity metadata and last active lesson pointer.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "lastActiveLessonId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Owner-managed collaborator allowlist entry granting restricted Script Studio storyboard authoring access.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 254
+        },
+        "name": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["collaborator"]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "addedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "name", "role", "active", "addedByUid", "createdAt", "updatedAt"]
+    },
+    "CloudLesson": {
+      "title": "CloudLesson",
+      "description": "Synced DevAMathLab lesson preset containing storyboard steps, typography/board styles, diagram drawScript, and team collaborator permissions.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "fontStyle": {
+          "type": "string",
+          "enum": ["sans", "kalam"]
+        },
+        "boardTheme": {
+          "type": "string",
+          "enum": ["green", "navy", "slate", "white"]
+        },
+        "stepFontSize": {
+          "type": "number"
+        },
+        "autoHideQuestion": {
+          "type": "boolean"
+        },
+        "steps": {
+          "type": "array"
+        },
+        "drawScript": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60000
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "ownerEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 254
+        },
+        "isTeamEditable": {
+          "type": "boolean"
+        },
+        "collaboratorEmails": {
+          "type": "array"
+        },
+        "lastEditedByEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 254
+        },
+        "lastEditedByName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "fontStyle",
+        "boardTheme",
+        "stepFontSize",
+        "autoHideQuestion",
+        "steps",
+        "drawScript",
+        "ownerUid",
+        "ownerEmail",
+        "isTeamEditable",
+        "collaboratorEmails",
+        "lastEditedByEmail",
+        "lastEditedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ActiveWorkspace": {
+      "title": "ActiveWorkspace",
+      "description": "Owner active board snapshot synced automatically across college and home computers.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "activePresetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "fontStyle": {
+          "type": "string",
+          "enum": ["sans", "kalam"]
+        },
+        "boardTheme": {
+          "type": "string",
+          "enum": ["green", "navy", "slate", "white"]
+        },
+        "stepFontSize": {
+          "type": "number"
+        },
+        "autoHideQuestion": {
+          "type": "boolean"
+        },
+        "steps": {
+          "type": "array"
+        },
+        "drawScript": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "activePresetId",
+        "title",
+        "fontStyle",
+        "boardTheme",
+        "stepFontSize",
+        "autoHideQuestion",
+        "steps",
+        "drawScript",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile document readable and writable strictly by the owning user or admin."
+    },
+    "/teamMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "Owner-managed collaborator allowlist keyed by sanitized lowercase email ID."
+    },
+    "/lessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/CloudLesson" },
+      "description": "Cloud-synced lesson library readable by Owner and authorized team collaborators; storyboard-updatable by assigned collaborators; deletable only by Owner."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/ActiveWorkspace" },
+      "description": "Owner active workspace auto-sync document keyed by user UID."
+    }
+  }
+}

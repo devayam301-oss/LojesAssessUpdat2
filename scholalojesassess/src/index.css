@@ -1,0 +1,182 @@
+@import "tailwindcss";
+
+.font-handwritten {
+  font-family: 'Kalam', 'Caveat', cursive, sans-serif;
+}
+
+.font-standard {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.font-cinzel {
+  font-family: 'Cinzel', serif;
+}
+
+.font-jakarta {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+@keyframes neon-breathing {
+  0%, 100% {
+    filter: drop-shadow(0 0 3px rgba(56, 189, 248, 0.4)) drop-shadow(0 0 8px rgba(168, 85, 247, 0.25)) brightness(0.85);
+    opacity: 0.82;
+  }
+  50% {
+    filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.8)) drop-shadow(0 0 18px rgba(168, 85, 247, 0.6)) brightness(1.15);
+    opacity: 1.0;
+  }
+}
+
+@keyframes neon-pulse-soft {
+  0%, 100% {
+    transform: scale(1);
+    filter: brightness(0.9);
+  }
+  50% {
+    transform: scale(1.02);
+    filter: brightness(1.12) drop-shadow(0 0 12px rgba(56, 189, 248, 0.6));
+  }
+}
+
+.animate-neon-breathing {
+  animation: neon-breathing 6.5s ease-in-out infinite;
+}
+
+.animate-neon-pulse {
+  animation: neon-pulse-soft 5s ease-in-out infinite;
+}
+
+@keyframes step-emerge-rect {
+  0% {
+    opacity: 0;
+    transform: scale(0.24, 0.22);
+    filter: brightness(1.18);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.012, 1.012);
+    filter: brightness(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1, 1);
+    filter: brightness(1);
+  }
+}
+
+.animate-step-emerge {
+  transform-origin: top left;
+  animation: step-emerge-rect 580ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Subtle transparent scrollbars for blackboard presentation */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* Larger, high-contrast studio range sliders for accurate dragging without misses */
+.studio-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 7px;
+  border-radius: 9999px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  outline: none;
+  cursor: pointer;
+}
+.studio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #38bdf8;
+  border: 2px solid #f8fafc;
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.65);
+  cursor: grab;
+  transition: transform 0.12s ease;
+}
+.studio-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.16);
+}
+.studio-slider::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.22);
+}
+.studio-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #38bdf8;
+  border: 2px solid #f8fafc;
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.65);
+  cursor: grab;
+}
+.studio-slider:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Classroom diagonal slash strike-out for math cancellations */
+.math-cancel-old,
+.math-cancel-simple {
+  position: relative;
+  display: inline-block;
+  padding: 0 2px;
+  text-decoration: none !important;
+  background-image: linear-gradient(
+    to top right,
+    transparent calc(50% - 1.4px),
+    #f43f5e calc(50% - 0.7px),
+    #f43f5e calc(50% + 0.7px),
+    transparent calc(50% + 1.4px)
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 88%;
+  background-position: center;
+}
+
+/* Whiteboard high-contrast math cancellation inks */
+.board-light .math-cancel-old {
+  color: #64748b !important;
+  background-image: linear-gradient(
+    to top right,
+    transparent calc(50% - 1.4px),
+    #e11d48 calc(50% - 0.7px),
+    #e11d48 calc(50% + 0.7px),
+    transparent calc(50% + 1.4px)
+  );
+}
+.board-light .math-repl {
+  color: #047857 !important;
+}
+.board-light .math-cancel-simple {
+  color: #be123c !important;
+  background-image: linear-gradient(
+    to top right,
+    transparent calc(50% - 1.4px),
+    #e11d48 calc(50% - 0.7px),
+    #e11d48 calc(50% + 0.7px),
+    transparent calc(50% + 1.4px)
+  );
+}
+.board-light ::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.14);
+}
+.board-light ::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.28);
+}
+

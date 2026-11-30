@@ -1,0 +1,10 @@
+{
+  "name": "DevAMathLab",
+  "description": "Interactive mathematics and optics visualization studio with timed step annotations, dynamic geometric diagrams, and live presentation controls.",
+  "requestFramePermissions": [
+    "display-capture"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

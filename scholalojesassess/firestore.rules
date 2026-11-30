@@ -1,0 +1,311 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 0. Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -----------------------------------------
+    // Shared Hardened Primitives
+    // -----------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true && request.auth.token.email is string;
+    }
+
+    function currentEmailLower() {
+      return request.auth.token.email.lower();
+    }
+
+    function currentMemberId() {
+      return currentEmailLower().replace('[^a-z0-9_\\-]', '_');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && currentEmailLower() == 'devayam301@gmail.com';
+    }
+
+    function isOwnerOf(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isActiveCollaborator() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/teamMembers/$(currentMemberId()))
+        && get(/databases/$(database)/documents/teamMembers/$(currentMemberId())).data.active == true
+        && get(/databases/$(database)/documents/teamMembers/$(currentMemberId())).data.role == 'collaborator'
+        && get(/databases/$(database)/documents/teamMembers/$(currentMemberId())).data.email == currentEmailLower();
+    }
+
+    // -----------------------------------------
+    // Entity Validation Helpers (Eight Pillars)
+    // -----------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'lastActiveLessonId', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 254
+        && data.email.lower() == currentEmailLower()
+        && data.displayName is string
+        && data.displayName.size() <= 120
+        && (!('lastActiveLessonId' in data) || (data.lastActiveLessonId is string && data.lastActiveLessonId.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeamMember(data, memberId) {
+      return data.keys().hasAll(['email', 'name', 'role', 'active', 'addedByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'name', 'role', 'active', 'addedByUid', 'createdAt', 'updatedAt'])
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 254
+        && data.email == data.email.lower()
+        && data.email.replace('[^a-z0-9_\\-]', '_') == memberId
+        && data.name is string
+        && data.name.size() <= 100
+        && data.role == 'collaborator'
+        && data.active is bool
+        && data.addedByUid is string
+        && data.addedByUid.size() >= 1
+        && data.addedByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLesson(data, lessonId) {
+      return data.keys().hasAll([
+          'id', 'title', 'fontStyle', 'boardTheme', 'stepFontSize', 'autoHideQuestion',
+          'steps', 'drawScript', 'ownerUid', 'ownerEmail', 'isTeamEditable',
+          'collaboratorEmails', 'lastEditedByEmail', 'lastEditedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'fontStyle', 'boardTheme', 'stepFontSize', 'autoHideQuestion',
+          'steps', 'drawScript', 'ownerUid', 'ownerEmail', 'isTeamEditable',
+          'collaboratorEmails', 'lastEditedByEmail', 'lastEditedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string
+        && data.id == lessonId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 500
+        && data.fontStyle in ['sans', 'kalam']
+        && data.boardTheme in ['green', 'navy', 'slate', 'white']
+        && (data.stepFontSize is int || data.stepFontSize is float)
+        && data.stepFontSize >= 10
+        && data.stepFontSize <= 36
+        && data.autoHideQuestion is bool
+        && data.steps is list
+        && data.steps.size() >= 1
+        && data.steps.size() <= 150
+        && data.steps[0] is map
+        && data.drawScript is string
+        && data.drawScript.size() <= 60000
+        && data.ownerUid is string
+        && data.ownerUid.size() >= 1
+        && data.ownerUid.size() <= 128
+        && data.ownerEmail is string
+        && data.ownerEmail.size() >= 5
+        && data.ownerEmail.size() <= 254
+        && data.isTeamEditable is bool
+        && data.collaboratorEmails is list
+        && data.collaboratorEmails.size() <= 30
+        && (data.collaboratorEmails.size() == 0 || data.collaboratorEmails[0] is string)
+        && data.lastEditedByEmail is string
+        && data.lastEditedByEmail.size() >= 5
+        && data.lastEditedByEmail.size() <= 254
+        && data.lastEditedByName is string
+        && data.lastEditedByName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspace(data, workspaceId) {
+      return data.keys().hasAll([
+          'uid', 'activePresetId', 'title', 'fontStyle', 'boardTheme',
+          'stepFontSize', 'autoHideQuestion', 'steps', 'drawScript', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'activePresetId', 'title', 'fontStyle', 'boardTheme',
+          'stepFontSize', 'autoHideQuestion', 'steps', 'drawScript', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == workspaceId
+        && data.uid == request.auth.uid
+        && data.activePresetId is string
+        && data.activePresetId.size() >= 1
+        && data.activePresetId.size() <= 128
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 500
+        && data.fontStyle in ['sans', 'kalam']
+        && data.boardTheme in ['green', 'navy', 'slate', 'white']
+        && (data.stepFontSize is int || data.stepFontSize is float)
+        && data.stepFontSize >= 10
+        && data.stepFontSize <= 36
+        && data.autoHideQuestion is bool
+        && data.steps is list
+        && data.steps.size() >= 1
+        && data.steps.size() <= 150
+        && data.steps[0] is map
+        && data.drawScript is string
+        && data.drawScript.size() <= 60000
+        && data.updatedAt is timestamp;
+    }
+
+    // -----------------------------------------
+    // Collection Rules
+    // -----------------------------------------
+
+    // Connection probe used by testConnection() on startup
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // User Profiles (PII locked strictly to own UID or Admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwnerOf(userId) || isAdmin());
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwnerOf(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && (isOwnerOf(userId) || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'lastActiveLessonId', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Team Collaborator Allowlist (Managed exclusively by Owner/Admin)
+    match /teamMembers/{memberId} {
+      allow get: if isValidId(memberId) && (
+        isAdmin() || (
+          isVerifiedUser()
+          && memberId == currentMemberId()
+          && existing().email == currentEmailLower()
+        )
+      );
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(memberId)
+        && isValidTeamMember(incoming(), memberId)
+        && incoming().addedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(memberId)
+        && isValidTeamMember(incoming(), memberId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'active', 'updatedAt'])
+        && incoming().email == existing().email
+        && incoming().role == existing().role
+        && incoming().addedByUid == existing().addedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(memberId);
+    }
+
+    // Cloud Synced Lessons (Owner full control + Invited Collaborators storyboard-only)
+    match /lessons/{lessonId} {
+      allow get: if isValidId(lessonId) && (
+        isAdmin() || (
+          isActiveCollaborator()
+          && existing().isTeamEditable == true
+          && currentEmailLower() in existing().collaboratorEmails
+        )
+      );
+      allow list: if isAdmin() || (
+        isVerifiedUser()
+        && resource.data.isTeamEditable == true
+        && currentEmailLower() in resource.data.collaboratorEmails
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(lessonId)
+        && isValidLesson(incoming(), lessonId)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().ownerEmail == currentEmailLower()
+        && incoming().lastEditedByEmail == currentEmailLower()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            isActiveCollaborator()
+            && incoming().isTeamEditable == true
+            && currentEmailLower() in incoming().collaboratorEmails
+            && incoming().collaboratorEmails.size() == 1
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(lessonId)
+        && isValidLesson(incoming(), lessonId)
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().ownerEmail == existing().ownerEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().lastEditedByEmail == currentEmailLower()
+        && (
+          isAdmin() || (
+            isActiveCollaborator()
+            && existing().isTeamEditable == true
+            && currentEmailLower() in existing().collaboratorEmails
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'fontStyle', 'boardTheme', 'stepFontSize', 'autoHideQuestion',
+              'steps', 'lastEditedByEmail', 'lastEditedByName', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(lessonId);
+    }
+
+    // Active Workspace Cross-PC Auto-Sync
+    match /workspaces/{workspaceId} {
+      allow get: if isValidId(workspaceId) && (isOwnerOf(workspaceId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(workspaceId)
+        && isOwnerOf(workspaceId)
+        && isValidWorkspace(incoming(), workspaceId)
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming(), workspaceId)
+        && (isOwnerOf(workspaceId) || isAdmin())
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'activePresetId', 'title', 'fontStyle', 'boardTheme',
+          'stepFontSize', 'autoHideQuestion', 'steps', 'drawScript', 'updatedAt'
+        ])
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(workspaceId);
+    }
+  }
+}
